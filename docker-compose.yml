@@ -28,6 +28,22 @@ services:
       timeout: 5s
       retries: 5
 
+  queue-init:
+    image: amazon/aws-cli:2
+    environment:
+      AWS_ACCESS_KEY_ID: test
+      AWS_SECRET_ACCESS_KEY: test
+      AWS_DEFAULT_REGION: us-east-1
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        aws --endpoint-url=http://localstack:4566 sqs create-queue --queue-name payouts-dlq-local.fifo --attributes FifoQueue=true,ContentBasedDeduplication=true || true
+        aws --endpoint-url=http://localstack:4566 sqs create-queue --queue-name payouts-events-local.fifo --attributes FifoQueue=true,ContentBasedDeduplication=true || true
+        aws --endpoint-url=http://localstack:4566 sqs create-queue --queue-name payouts-local.fifo --attributes FifoQueue=true,ContentBasedDeduplication=true,RedrivePolicy='{"deadLetterTargetArn":"arn:aws:sqs:us-east-1:000000000000:payouts-dlq-local.fifo","maxReceiveCount":"3"}' || true
+    depends_on:
+      localstack:
+        condition: service_healthy
+
   app:
     build: .
     ports:
@@ -43,9 +59,13 @@ services:
       AWS_SECRET_ACCESS_KEY: test
       SQS_ENDPOINT_OVERRIDE: http://localstack:4566
       SQS_PAYOUT_QUEUE_URL: http://localstack:4566/000000000000/payouts-local.fifo
+      SQS_PAYOUT_EVENTS_QUEUE_URL: http://localstack:4566/000000000000/payouts-events-local.fifo
+      SQS_PAYOUT_DLQ_URL: http://localstack:4566/000000000000/payouts-dlq-local.fifo
       SPRING_PROFILES_ACTIVE: local
     depends_on:
       postgres:
         condition: service_healthy
       localstack:
         condition: service_healthy
+      queue-init:
+        condition: service_completed_successfully

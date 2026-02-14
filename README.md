@@ -19,7 +19,8 @@ app/                                          # Root — Spring Boot Kotlin appl
 │   │   │   ├── PayoutApplication.kt          # Spring Boot entry point
 │   │   │   ├── PayoutController.kt           # REST controller (POST /v1/payouts)
 │   │   │   ├── PayoutService.kt              # Idempotent createPayout() logic
-│   │   │   ├── PayoutEventPublisher.kt       # SQS event publisher
+│   │   │   ├── PayoutEventPublisher.kt       # Publishes domain events to SQS
+│   │   │   ├── PayoutCommandConsumer.kt      # Consumes payout commands from SQS
 │   │   │   ├── PayoutModels.kt               # Domain types, request/response DTOs
 │   │   │   ├── AwsConfig.kt                  # AWS SQS client bean
 │   │   │   └── GlobalExceptionHandler.kt     # REST error handling
@@ -101,18 +102,41 @@ Responses:
   400          → missing header / invalid body
 ```
 
+### SQS Command Format (async)
+
+To enqueue a payout creation command, send a message to the payout command queue:
+
+```json
+{
+  "commandType": "CREATE_PAYOUT",
+  "idempotencyKey": "uuid-v4-per-attempt",
+  "clientId": "tenant-id",
+  "recipientId": "recip-uuid",
+  "amount": "100.00",
+  "currency": "USD",
+  "reference": "optional-ref",
+  "metadata": { "key": "value" }
+}
+```
+
+The `PayoutCommandConsumer` polls the queue, processes commands via `PayoutService.createPayout()`, and publishes domain events to the events queue.
+
 ---
 
 ## AWS Infrastructure
 
 | Resource | Purpose |
 |---|---|
-| `payouts-{env}.fifo` | FIFO SQS queue — ordered, deduplicated payout events per client |
+| `payouts-{env}.fifo` | **Command queue** — consumed by the app; receives payout creation requests |
+| `payouts-events-{env}.fifo` | **Events queue** — domain events (PAYOUT_CREATED) published by the app |
 | `payouts-dlq-{env}.fifo` | DLQ — captures messages that fail 3 processing attempts |
 | `payouts-dlq-depth` | CloudWatch alarm — fires on first DLQ message (≥1 visible) |
-| `payout-worker-policy` | Minimal IAM — ReceiveMessage/DeleteMessage on main queue only |
+| `payout-worker-policy` | IAM — consume from command queue, send to DLQ |
+| `payout-publisher-policy` | IAM — publish to events queue and DLQ |
 
-**Why FIFO?** Guarantees ordered processing per `messageGroupId` (clientId) and content-based deduplication via `messageDeduplicationId` (payoutId) — preventing downstream double-processing even if the publisher retries.
+**Entry points:** (1) REST API `POST /v1/payouts` — synchronous; (2) SQS command queue — asynchronous via `PayoutCommandConsumer`. Both create payouts and publish domain events to the events queue.
+
+**Why FIFO?** Guarantees ordered processing per `messageGroupId` (clientId) and content-based deduplication — preventing downstream double-processing even if the publisher retries.
 
 **Why DLQ alarm on threshold 1?** Duplicate payouts are a financial issue — the first failure must page on-call immediately.
 
