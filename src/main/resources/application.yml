@@ -1,0 +1,65 @@
+spring:
+  application:
+    name: idempotent-payout-service
+
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:payments_db}
+    username: ${DB_USER:payments}
+    password: ${DB_PASSWORD:changeme}
+    hikari:
+      maximum-pool-size: 20
+      minimum-idle: 5
+      connection-timeout: 30000
+
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    baseline-on-migrate: true
+
+  jackson:
+    default-property-inclusion: non_null
+    serialization:
+      write-dates-as-timestamps: false
+
+server:
+  port: ${PORT:8080}
+
+aws:
+  region: ${AWS_REGION:us-east-1}
+  sqs:
+    payout-queue-url: ${SQS_PAYOUT_QUEUE_URL:https://sqs.us-east-1.amazonaws.com/000000000000/payouts-prod.fifo}
+    endpoint-override: ${SQS_ENDPOINT_OVERRIDE:}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: when-authorized
+
+logging:
+  level:
+    com.payments: ${LOG_LEVEL:INFO}
+    org.springframework.jdbc: WARN
+
+---
+spring:
+  config:
+    activate:
+      on-profile: local
+
+  datasource:
+    url: jdbc:h2:mem:paymentsdb;DB_CLOSE_DELAY=-1;MODE=PostgreSQL
+    username: sa
+    password:
+    driver-class-name: org.h2.Driver
+
+  flyway:
+    locations: classpath:db/migration
+    enabled: true
+
+aws:
+  sqs:
+    endpoint-override: http://localhost:4566
