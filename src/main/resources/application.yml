@@ -27,8 +27,15 @@ server:
 aws:
   region: ${AWS_REGION:us-east-1}
   sqs:
-    payout-queue-url: ${SQS_PAYOUT_QUEUE_URL:https://sqs.us-east-1.amazonaws.com/000000000000/payouts-prod.fifo}
+    payout-queue-url: ${SQS_PAYOUT_QUEUE_URL:}
+    payout-events-queue-url: ${SQS_PAYOUT_EVENTS_QUEUE_URL:https://sqs.us-east-1.amazonaws.com/000000000000/payouts-events-prod.fifo}
+    payout-dlq-url: ${SQS_PAYOUT_DLQ_URL:}
     endpoint-override: ${SQS_ENDPOINT_OVERRIDE:}
+
+payout:
+  consumer:
+    enabled: ${PAYOUT_CONSUMER_ENABLED:true}
+    poll-interval-ms: ${PAYOUT_CONSUMER_POLL_INTERVAL_MS:5000}
 
 management:
   endpoints:
