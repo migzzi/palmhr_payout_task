@@ -1,0 +1,15 @@
+# Test profile: disable SQS consumer and integration
+spring:
+  cloud:
+    aws:
+      sqs:
+        enabled: false
+
+payout:
+  consumer:
+    enabled: false
+
+aws:
+  sqs:
+    payout-events-queue-url: http://localhost:4566/000000000000/payouts-events-test.fifo
+    payout-dlq-url: ""

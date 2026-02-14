@@ -27,8 +27,8 @@ dependencies {
     implementation("org.flywaydb:flyway-core")
     runtimeOnly("org.postgresql:postgresql")
 
-    implementation(platform("software.amazon.awssdk:bom:2.25.60"))
-    implementation("software.amazon.awssdk:sqs")
+    implementation(platform("io.awspring.cloud:spring-cloud-aws-dependencies:3.2.0"))
+    implementation("io.awspring.cloud:spring-cloud-aws-starter-sqs")
 
     implementation("com.fasterxml.jackson.core:jackson-databind")
 

@@ -2,6 +2,12 @@ spring:
   application:
     name: idempotent-payout-service
 
+  cloud:
+    aws:
+      region:
+        static: ${AWS_REGION:us-east-1}
+      endpoint: ${SQS_ENDPOINT_OVERRIDE:}
+
   datasource:
     url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:payments_db}
     username: ${DB_USER:payments}
@@ -35,7 +41,6 @@ aws:
 payout:
   consumer:
     enabled: ${PAYOUT_CONSUMER_ENABLED:true}
-    poll-interval-ms: ${PAYOUT_CONSUMER_POLL_INTERVAL_MS:5000}
 
 management:
   endpoints:
@@ -66,6 +71,11 @@ spring:
   flyway:
     locations: classpath:db/migration
     enabled: true
+
+spring:
+  cloud:
+    aws:
+      endpoint: http://localhost:4566
 
 aws:
   sqs:
