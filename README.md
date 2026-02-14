@@ -145,7 +145,7 @@ The `PayoutCommandConsumer` polls the queue, processes commands via `PayoutServi
 ## Running Locally
 
 ### Prerequisites
-- Java 17+, Docker, Docker Compose
+- Java 21+, Docker, Docker Compose
 
 ### Start all services
 
