@@ -53,6 +53,18 @@ data class PayoutResponseDto(
     }
 }
 
+
+data class CreatePayoutCommand(
+    val commandType: String = "CREATE_PAYOUT",
+    val idempotencyKey: String,
+    val clientId: String,
+    val recipientId: String,
+    val amount: java.math.BigDecimal,
+    val currency: String,
+    val reference: String? = null,
+    val metadata: Map<String, Any>? = null,
+)
+
 data class CreatePayoutRequest(
     val recipientId: String,
     val amount: BigDecimal,
